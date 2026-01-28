@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickBook Services</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f4f4f9; color: #333; }
+        header { background-color: #2c3e50; color: white; padding: 1rem 2rem; text-align: center; }
+        main { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); padding: 2rem; margin-bottom: 2rem; }
+        h2 { border-bottom: 2px solid #eee; padding-bottom: 0.5rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        button { background-color: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; width: 100%; font-size: 1rem; transition: background 0.3s; }
+        button:hover { background-color: #2980b9; }
+        button.slot { background-color: #fff; color: #333; border: 1px solid #ddd; }
+        button.slot:hover { background-color: #eef; border-color: #3498db; }
+        button.slot.selected { background-color: #3498db; color: white; border-color: #3498db; }
+        .hidden { display: none; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        footer { text-align: center; padding: 2rem; color: #666; font-size: 0.9rem; margin-top: 2rem; border-top: 1px solid #ddd; }
+        .success-message { text-align: center; color: #27ae60; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>QuickBook Services</h1>
+    <p>Book your favorite local services in seconds</p>
+</header>
+
+<main>
+    <!-- Step 1: Category Selection -->
+    <div id="step-1" class="card">
+        <h2>Select a Service</h2>
+        <div class="grid">
+            <button onclick="selectCategory('barber')">💈 Barber Shop</button>
+            <button onclick="selectCategory('food')">🌭 Street Food</button>
+            <button onclick="selectCategory('restaurant')">🍽️ Restaurant</button>
+        </div>
+    </div>
+
+    <!-- Step 2: Vendor Selection -->
+    <div id="step-2" class="card hidden">
+        <h2>Select a Vendor</h2>
+        <div id="vendor-list" class="grid"></div>
+        <button onclick="goBack(1)" style="margin-top:20px; background:#7f8c8d">Back</button>
+    </div>
+
+    <!-- Step 3: Slot Selection -->
+    <div id="step-3" class="card hidden">
+        <h2>Select a Time Slot</h2>
+        <div id="slot-list" class="grid"></div>
+        <button onclick="goBack(2)" style="margin-top:20px; background:#7f8c8d">Back</button>
+    </div>
+
+    <!-- Step 4: User Details -->
+    <div id="step-4" class="card hidden">
+        <h2>Enter Your Details</h2>
+        <form id="booking-form" onsubmit="submitBooking(event)">
+            <input type="text" id="name" placeholder="Full Name" required>
+            <input type="tel" id="phone" placeholder="Mobile Number" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <button type="submit">Confirm Booking</button>
+        </form>
+        <div class="loader" id="loader"></div>
+        <button onclick="goBack(3)" style="margin-top:20px; background:#7f8c8d">Back</button>
+    </div>
+
+    <!-- Step 5: Success -->
+    <div id="step-5" class="card hidden success-message">
+        <h2>✅ Booking Successful!</h2>
+        <p>Your appointment is confirmed.</p>
+        <p>You will be contacted by the service shortly.</p>
+        <button onclick="location.reload()">Book Another</button>
+    </div>
+</main>
+
+<footer>
+    <p>&copy; 2025 QuickBook Services. All rights reserved.</p>
+    <p><a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+    <p style="font-size: 0.8rem; margin-top:10px;">Delhi, India</p>
+</footer>
+
+<script>
+    // Dummy Data
+    const vendors = {
+        barber: ['Classic Cuts', 'The Grooming Den', 'Urban Shave', 'Style Studio'],
+        food: ['Spicy Momos Point', 'Delhi Chaat Corner', 'Burger Bans', 'Rolls King'],
+        restaurant: ['The Tandoor House', 'Saffron Grill', 'Olive Bistro', 'Curry Pot']
+    };
+    
+    const slots = ['10:00 AM', '11:00 AM', '1:00 PM', '3:00 PM', '5:00 PM', '7:00 PM'];
+    
+    let bookingData = { category: '', vendor: '', slot: '' };
+
+    function showStep(stepId) {
+        document.querySelectorAll('.card').forEach(el => el.classList.add('hidden'));
+        document.getElementById(stepId).classList.remove('hidden');
+    }
+
+    function selectCategory(cat) {
+        bookingData.category = cat;
+        const vendorContainer = document.getElementById('vendor-list');
+        vendorContainer.innerHTML = vendors[cat].map(v => 
+            `<button onclick="selectVendor('${v}')">${v}</button>`
+        ).join('');
+        showStep('step-2');
+    }
+
+    function selectVendor(name) {
+        bookingData.vendor = name;
+        const slotContainer = document.getElementById('slot-list');
+        slotContainer.innerHTML = slots.map(s => 
+            `<button class="slot" onclick="selectSlot(this, '${s}')">${s}</button>`
+        ).join('');
+        showStep('step-3');
+    }
+
+    function selectSlot(btn, time) {
+        bookingData.slot = time;
+        document.querySelectorAll('.slot').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setTimeout(() => showStep('step-4'), 300);
+    }
+
+    function goBack(step) {
+        showStep('step-' + step);
+    }
+
+    async function submitBooking(e) {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        const loader = document.getElementById('loader');
+        
+        btn.style.display = 'none';
+        loader.style.display = 'block';
+
+        const payload = {
+            ...bookingData,
+            name: document.getElementById('name').value,
+            phone: document.getElementById('phone').value,
+            email: document.getElementById('email').value
+        };
+
+        // Simulate Backend Call (or connect to your real backend here)
+        try {
+            await fetch('/api/book', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        } catch (err) {
+            console.log("Mock backend or network error, proceeding anyway for demo");
+        }
+
+        setTimeout(() => {
+            loader.style.display = 'none';
+            showStep('step-5');
+        }, 1500);
+    }
+</script>
+</body>
+</html>
